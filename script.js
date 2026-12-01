@@ -162,13 +162,16 @@ function addClassField(subjectName, subjectId, review = '') {
   saveMessage.className = 'save-message';
   saveMessage.setAttribute('role', 'status');
   saveMessage.setAttribute('aria-live', 'polite');
+  const rowActions = document.createElement('div');
+  rowActions.className = 'row-actions';
+  const deleteButton = document.createElement('button');
+  deleteButton.className = 'deleteButton';
+  deleteButton.textContent = 'X';
 
   element.appendChild(row);
   row.appendChild(input);
   row.appendChild(reviewContainer);
   reviewContainer.appendChild(reviewInput);
-  reviewContainer.appendChild(saveButton);
-  reviewContainer.appendChild(saveMessage);
 
   input.addEventListener('keydown', function(event) {
     if (event.key === 'Enter') {
@@ -185,11 +188,10 @@ function addClassField(subjectName, subjectId, review = '') {
   markSelect.innerHTML = all_Marks;
   row.appendChild(markSelect);
   attachMarkChangeHandler(markSelect, row);
-
-  let deleteButton = document.createElement('button');
-  deleteButton.className = 'deleteButton';
-  row.appendChild(deleteButton);
-  deleteButton.textContent = 'X';
+  row.appendChild(rowActions);
+  rowActions.appendChild(saveButton);
+  rowActions.appendChild(saveMessage);
+  rowActions.appendChild(deleteButton);
   deleteButton.addEventListener('click', function () {
     const savedSubjectId = row.dataset.subjectId
       ? parseInt(row.dataset.subjectId)

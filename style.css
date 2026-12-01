@@ -72,13 +72,6 @@ body {
 
 .review-container {
   width: 100%;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-}
-
-.review-container .review-input {
-  grid-column: 1 / -1;
 }
 
 .save-button {
@@ -233,6 +226,17 @@ body {
 
 .save-message-error {
   color: #b42332;
+}
+
+.row-actions {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-actions .deleteButton {
+  margin-left: auto;
 }
 
 .deleteButton {
