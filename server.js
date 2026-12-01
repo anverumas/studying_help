@@ -40,6 +40,10 @@ if (!db.pragma('table_info(subjects)').some(column => column.name === 'review'))
   db.exec("ALTER TABLE subjects ADD COLUMN review TEXT NOT NULL DEFAULT ''");
 }
 
+if (!db.pragma('table_info(subjects)').some(column => column.name === 'submitted_at')) {
+  db.exec('ALTER TABLE subjects ADD COLUMN submitted_at TEXT');
+}
+
 db.exec(`CREATE TABLE IF NOT EXISTS marks (
   id INTEGER PRIMARY KEY,
   subject_id INTEGER,
@@ -66,8 +70,8 @@ db.pragma('foreign_keys = ON');
 console.log(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all());
 
 const statement = db.prepare(`
-  INSERT INTO subjects (name, review)
-  VALUES (?, ?);
+  INSERT INTO subjects (name, review, submitted_at)
+  VALUES (?, ?, datetime('now', 'localtime'));
 `);
 
 console.log(db.prepare('SELECT * FROM subjects').all());
@@ -139,7 +143,7 @@ app.get('/marks', (req, res) => {
 
 app.get('/results', (req, res) => {
   const results = db.prepare(`
-    SELECT subjects.id, subjects.name, subjects.review, marks.grade
+    SELECT subjects.id, subjects.name, subjects.review, marks.grade, subjects.submitted_at
     FROM subjects
     LEFT JOIN marks ON marks.subject_id = subjects.id
     ORDER BY subjects.id
@@ -151,6 +155,18 @@ const addMarkStatement = db.prepare(`
   INSERT INTO marks (subject_id, grade)
   VALUES (?, ?)
   ON CONFLICT(subject_id) DO UPDATE SET grade = excluded.grade;
+`);
+
+const getMarkSubjectStatement = db.prepare(`
+  SELECT subject_id
+  FROM marks
+  WHERE id = ?
+`);
+
+const updateSubmittedAtStatement = db.prepare(`
+  UPDATE subjects
+  SET submitted_at = datetime('now', 'localtime')
+  WHERE id = ?
 `);
 
 console.log(db.prepare('SELECT * FROM marks').all());
@@ -171,6 +187,7 @@ app.post('/marks', (req, res) => {
   }
   try {
   addMarkStatement.run(subjectId, grade);
+  updateSubmittedAtStatement.run(subjectId);
   const mark = db.prepare('SELECT id FROM marks WHERE subject_id = ?').get(subjectId);
 
   res.status(201).json({
@@ -206,6 +223,8 @@ app.put('/marks/:id', (req, res) => {
         message: 'Mark not found'
       });
     }
+    const mark = getMarkSubjectStatement.get(id);
+    updateSubmittedAtStatement.run(mark.subject_id);
     res.status(200).json({
       message: 'Mark updated'
     });
@@ -243,7 +262,7 @@ res.status(500).json({
 
 const updateStatement = db.prepare(`
   UPDATE subjects
-  SET name = ?, review = ?
+  SET name = ?, review = ?, submitted_at = datetime('now', 'localtime')
   WHERE id = ?;
 `);
 

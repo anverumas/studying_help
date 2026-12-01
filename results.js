@@ -20,18 +20,21 @@ Promise.all([fetch('/profile'), fetch('/results')])
       const markCell = document.createElement('td');
       const nameCell = document.createElement('td');
       const classCell = document.createElement('td');
+      const submittedCell = document.createElement('td');
 
       subjectCell.textContent = result.name;
       reviewCell.textContent = result.review ?? '';
       markCell.textContent = result.grade ?? '-';
       nameCell.textContent = profile.name || '—';
       classCell.textContent = profile.class || '—';
+      submittedCell.textContent = result.submitted_at || '—';
 
       row.appendChild(subjectCell);
       row.appendChild(reviewCell);
       row.appendChild(markCell);
       row.appendChild(nameCell);
       row.appendChild(classCell);
+      row.appendChild(submittedCell);
       resultsBody.appendChild(row);
     });
   })
