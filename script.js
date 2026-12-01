@@ -14,9 +14,24 @@ const all_Marks =`
   `
 
 function saveProfile() {
+  const name = profileName.value.trim();
+  const className = profileClass.value.trim();
+  const missingFields = [];
+
+  if (!name) {
+    missingFields.push('name');
+  }
+  if (!className) {
+    missingFields.push('class');
+  }
+  if (missingFields.length > 0) {
+    window.alert(`Please enter the missing ${missingFields.join(' and ')} before saving.`);
+    return;
+  }
+
   const body = JSON.stringify({
-    name: profileName.value.trim(),
-    class: profileClass.value.trim()
+    name,
+    class: className
   });
 
   profileSave = profileSave
@@ -55,10 +70,81 @@ fetch('/profile')
 profileName.addEventListener('change', saveProfile);
 profileClass.addEventListener('change', saveProfile);
 
+const saveMessageTimers = new WeakMap();
+
+function showSaveMessage(saveMessage, message, isError = false) {
+  clearTimeout(saveMessageTimers.get(saveMessage));
+  saveMessage.textContent = message;
+  saveMessage.className = `save-message ${isError ? 'save-message-error' : 'save-message-success'} visible`;
+
+  if (message !== 'Saving...') {
+    const timer = setTimeout(() => {
+      saveMessage.className = 'save-message';
+      saveMessage.textContent = '';
+      saveMessageTimers.delete(saveMessage);
+    }, 1500);
+    saveMessageTimers.set(saveMessage, timer);
+  }
+}
+
+function saveSubject(input, reviewInput, saveMessage, row) {
+  const name = input.value.trim();
+  const review = reviewInput.value.trim();
+  const missingFields = [];
+  if (!name) {
+    missingFields.push('subject');
+  }
+  if (!review) {
+    missingFields.push('review');
+  }
+  if (missingFields.length > 0) {
+    window.alert(`Please enter the missing ${missingFields.join(' and ')} before saving.`);
+    return;
+  }
+
+  const body = JSON.stringify({
+    name,
+    review
+  });
+  const subjectId = row.dataset.subjectId
+    ? parseInt(row.dataset.subjectId)
+    : undefined;
+  const isSaved = Number.isInteger(subjectId);
+  showSaveMessage(saveMessage, 'Saving...');
+
+  fetch(isSaved ? `/subjects/${subjectId}` : '/subjects', {
+    method: isSaved ? 'PUT' : 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body
+  })
+  .then(response => {
+    if (response.status === (isSaved ? 200 : 201)) {
+      console.log(isSaved ? 'Subject updated' : 'Subject saved');
+      showSaveMessage(saveMessage, 'Review saved');
+      if (!isSaved) {
+        return response.json().then(data => {
+          row.dataset.subjectId = data.id;
+        });
+      }
+    } else {
+      console.log(isSaved ? 'Failed to update subject' : 'Failed to save subject');
+      showSaveMessage(saveMessage, isSaved ? 'Failed to save review' : 'Enter a subject name first', true);
+    }
+  })
+  .catch(error => {
+    console.log('Error:', error);
+    showSaveMessage(saveMessage, 'Failed to save review', true);
+  });
+}
+
 function addClassField(subjectName, subjectId, review = '') {
   const row = document.createElement('div');
   row.className = 'row';
-  row.dataset.subjectId = subjectId;
+  if (subjectId !== undefined) {
+    row.dataset.subjectId = subjectId;
+  }
   const input = document.createElement('input');
   input.placeholder = 'subject';
   input.value = subjectName ?? '';
@@ -76,7 +162,6 @@ function addClassField(subjectName, subjectId, review = '') {
   saveMessage.className = 'save-message';
   saveMessage.setAttribute('role', 'status');
   saveMessage.setAttribute('aria-live', 'polite');
-  let saveMessageTimer;
 
   element.appendChild(row);
   row.appendChild(input);
@@ -85,75 +170,14 @@ function addClassField(subjectName, subjectId, review = '') {
   reviewContainer.appendChild(saveButton);
   reviewContainer.appendChild(saveMessage);
 
-  function showSaveMessage(message, isError = false) {
-    clearTimeout(saveMessageTimer);
-    saveMessage.textContent = message;
-    saveMessage.className = `save-message ${isError ? 'save-message-error' : 'save-message-success'} visible`;
-
-    if (message !== 'Saving...') {
-      saveMessageTimer = setTimeout(() => {
-        saveMessage.className = 'save-message';
-        saveMessage.textContent = '';
-      }, 1500);
-    }
-  }
-
-  function saveSubject() {
-    const name = input.value.trim();
-    const review = reviewInput.value.trim();
-    const missingFields = [];
-    if (!name) {
-      missingFields.push('subject');
-    }
-    if (!review) {
-      missingFields.push('review');
-    }
-    if (missingFields.length > 0) {
-      window.alert(`Please enter the missing ${missingFields.join(' and ')} before saving.`);
-      return;
-    }
-
-    const body = JSON.stringify({
-      name,
-      review
-    });
-    const isSaved = subjectId !== undefined;
-    showSaveMessage('Saving...');
-
-    fetch(isSaved ? `/subjects/${subjectId}` : '/subjects', {
-      method: isSaved ? 'PUT' : 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body
-    })
-    .then(response => {
-      if (response.status === (isSaved ? 200 : 201)) {
-        console.log(isSaved ? 'Subject updated' : 'Subject saved');
-        showSaveMessage('Review saved');
-        if (!isSaved) {
-          return response.json().then(data => {
-            subjectId = data.id;
-            row.dataset.subjectId = data.id;
-          });
-        }
-      } else {
-        console.log(isSaved ? 'Failed to update subject' : 'Failed to save subject');
-        showSaveMessage(isSaved ? 'Failed to save review' : 'Enter a subject name first', true);
-      }
-    })
-    .catch(error => {
-      console.log('Error:', error);
-      showSaveMessage('Failed to save review', true);
-    });
-  }
-
   input.addEventListener('keydown', function(event) {
     if (event.key === 'Enter') {
-      saveSubject();
+      saveSubject(input, reviewInput, saveMessage, row);
     }
   });
-  saveButton.addEventListener('click', saveSubject);
+  saveButton.addEventListener('click', function() {
+    saveSubject(input, reviewInput, saveMessage, row);
+  });
 
   timesClassAdd += 1;
   let markSelect = document.createElement('select');
@@ -167,14 +191,23 @@ function addClassField(subjectName, subjectId, review = '') {
   row.appendChild(deleteButton);
   deleteButton.textContent = 'X';
   deleteButton.addEventListener('click', function () {
-      fetch(`/subjects/${subjectId}`, {
-  method: 'DELETE'
-})
-.then(response => {
-  if (response.status === 200) {
-    row.remove();
-  }
-});
+    const savedSubjectId = row.dataset.subjectId
+      ? parseInt(row.dataset.subjectId)
+      : undefined;
+
+    if (!Number.isInteger(savedSubjectId)) {
+      row.remove();
+      return;
+    }
+
+    fetch(`/subjects/${savedSubjectId}`, {
+      method: 'DELETE'
+    })
+    .then(response => {
+      if (response.status === 200) {
+        row.remove();
+      }
+    });
   });
 
 }

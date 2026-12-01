@@ -109,6 +109,11 @@ app.put('/profile', (req, res) => {
       message: 'Name and class must be strings'
     });
   }
+  if (!name.trim() || !className.trim()) {
+    return res.status(400).json({
+      message: 'Name and class are required'
+    });
+  }
 
   try {
     saveProfileStatement.run(name.trim(), className.trim());
