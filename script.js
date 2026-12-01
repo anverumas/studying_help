@@ -54,9 +54,23 @@ function addClassField(subjectName, subjectId, review = '') {
   }
 
   function saveSubject() {
+    const name = input.value.trim();
+    const review = reviewInput.value.trim();
+    const missingFields = [];
+    if (!name) {
+      missingFields.push('subject');
+    }
+    if (!review) {
+      missingFields.push('review');
+    }
+    if (missingFields.length > 0) {
+      window.alert(`Please enter the missing ${missingFields.join(' and ')} before saving.`);
+      return;
+    }
+
     const body = JSON.stringify({
-      name: input.value.trim(),
-      review: reviewInput.value.trim()
+      name,
+      review
     });
     const isSaved = subjectId !== undefined;
     showSaveMessage('Saving...');
