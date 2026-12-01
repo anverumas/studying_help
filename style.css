@@ -60,14 +60,52 @@ body {
 }
 
 .textField input {
-  width: min(100%, 240px);
+  width: 100%;
 }
 
 .textField textarea.review-input {
-  width: min(100%, 400px);
-  min-height: 200px;
+  width: 100%;
+  min-height: 160px;
   padding: 8px 10px;
   resize: vertical;
+}
+
+.review-container {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+.review-container .review-input {
+  grid-column: 1 / -1;
+}
+
+.save-button {
+  justify-self: start;
+  min-height: 34px;
+  padding: 6px 14px;
+  color: #fff;
+  background: #405cf5;
+  border: 1px solid #405cf5;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(64, 92, 245, 0.18);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.save-button:hover {
+  background: #3049d8;
+  border-color: #3049d8;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(64, 92, 245, 0.24);
+}
+
+.save-button:focus-visible {
+  outline: 3px solid rgba(64, 92, 245, 0.3);
+  outline-offset: 2px;
 }
 
 .textField select {
@@ -163,22 +201,44 @@ body {
 }
 
 .row {
+  width: 100%;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
   margin: 6px 0;
   background: #fff;
   border: 1px solid #e6ecf5;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(35, 48, 71, 0.06);
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(35, 48, 71, 0.07);
+}
+
+.save-message {
+  display: none;
+  min-height: 22px;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.save-message.visible {
+  display: inline-flex;
+  align-items: center;
+}
+
+.save-message-success {
+  color: #16834b;
+}
+
+.save-message-error {
+  color: #b42332;
 }
 
 .deleteButton {
   width: 28px;
   height: 28px;
-  margin-left: auto;
+  margin-left: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -209,3 +269,4 @@ body {
     padding: 12px 8px;
   }
 }
+

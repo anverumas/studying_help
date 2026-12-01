@@ -66,17 +66,59 @@ function addClassField(subjectName, subjectId, review = '') {
   reviewInput.className = 'review-input';
   reviewInput.placeholder = 'review';
   reviewInput.value = review ?? '';
+  const reviewContainer = document.createElement('div');
+  reviewContainer.className = 'review-container';
+  const saveButton = document.createElement('button');
+  saveButton.type = 'button';
+  saveButton.className = 'save-button';
+  saveButton.textContent = 'Save';
+  const saveMessage = document.createElement('span');
+  saveMessage.className = 'save-message';
+  saveMessage.setAttribute('role', 'status');
+  saveMessage.setAttribute('aria-live', 'polite');
+  let saveMessageTimer;
 
   element.appendChild(row);
   row.appendChild(input);
-  row.appendChild(reviewInput);
+  row.appendChild(reviewContainer);
+  reviewContainer.appendChild(reviewInput);
+  reviewContainer.appendChild(saveButton);
+  reviewContainer.appendChild(saveMessage);
+
+  function showSaveMessage(message, isError = false) {
+    clearTimeout(saveMessageTimer);
+    saveMessage.textContent = message;
+    saveMessage.className = `save-message ${isError ? 'save-message-error' : 'save-message-success'} visible`;
+
+    if (message !== 'Saving...') {
+      saveMessageTimer = setTimeout(() => {
+        saveMessage.className = 'save-message';
+        saveMessage.textContent = '';
+      }, 1500);
+    }
+  }
 
   function saveSubject() {
+    const name = input.value.trim();
+    const review = reviewInput.value.trim();
+    const missingFields = [];
+    if (!name) {
+      missingFields.push('subject');
+    }
+    if (!review) {
+      missingFields.push('review');
+    }
+    if (missingFields.length > 0) {
+      window.alert(`Please enter the missing ${missingFields.join(' and ')} before saving.`);
+      return;
+    }
+
     const body = JSON.stringify({
-      name: input.value.trim(),
-      review: reviewInput.value.trim()
+      name,
+      review
     });
     const isSaved = subjectId !== undefined;
+    showSaveMessage('Saving...');
 
     fetch(isSaved ? `/subjects/${subjectId}` : '/subjects', {
       method: isSaved ? 'PUT' : 'POST',
@@ -88,6 +130,7 @@ function addClassField(subjectName, subjectId, review = '') {
     .then(response => {
       if (response.status === (isSaved ? 200 : 201)) {
         console.log(isSaved ? 'Subject updated' : 'Subject saved');
+        showSaveMessage('Review saved');
         if (!isSaved) {
           return response.json().then(data => {
             subjectId = data.id;
@@ -96,10 +139,12 @@ function addClassField(subjectName, subjectId, review = '') {
         }
       } else {
         console.log(isSaved ? 'Failed to update subject' : 'Failed to save subject');
+        showSaveMessage(isSaved ? 'Failed to save review' : 'Enter a subject name first', true);
       }
     })
     .catch(error => {
       console.log('Error:', error);
+      showSaveMessage('Failed to save review', true);
     });
   }
 
@@ -108,7 +153,7 @@ function addClassField(subjectName, subjectId, review = '') {
       saveSubject();
     }
   });
-  reviewInput.addEventListener('change', saveSubject);
+  saveButton.addEventListener('click', saveSubject);
 
   timesClassAdd += 1;
   let markSelect = document.createElement('select');
