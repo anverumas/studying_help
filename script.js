@@ -1,6 +1,9 @@
 const element = document.querySelector('.textField'); 
 const class_add = document.querySelector('#class_add'); 
+const profileName = document.querySelector('#profile-name');
+const profileClass = document.querySelector('#profile-class');
 let timesClassAdd = 0; 
+let profileSave = Promise.resolve();
 const all_Marks =`
     <option value=" "></option>
     <option value="5">5</option>
@@ -9,6 +12,48 @@ const all_Marks =`
     <option value="2">2</option>
     <option value="1">1</option>
   `
+
+function saveProfile() {
+  const body = JSON.stringify({
+    name: profileName.value.trim(),
+    class: profileClass.value.trim()
+  });
+
+  profileSave = profileSave
+    .then(() => fetch('/profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body
+    }))
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Failed to save profile (${response.status})`);
+      }
+    })
+    .catch(error => {
+      console.error('Error saving profile:', error);
+    });
+}
+
+fetch('/profile')
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(`Failed to load profile (${response.status})`);
+    }
+    return response.json();
+  })
+  .then(profile => {
+    profileName.value = profile.name;
+    profileClass.value = profile.class;
+  })
+  .catch(error => {
+    console.error('Loading profile error:', error);
+  });
+
+profileName.addEventListener('change', saveProfile);
+profileClass.addEventListener('change', saveProfile);
 
 function addClassField(subjectName, subjectId, review = '') {
   const row = document.createElement('div');

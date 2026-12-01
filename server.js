@@ -13,6 +13,29 @@ db.exec(`
   );
 `);
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS student_profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    name TEXT NOT NULL DEFAULT '',
+    class_name TEXT NOT NULL DEFAULT ''
+  );
+  INSERT OR IGNORE INTO student_profile (id) VALUES (1);
+`);
+
+const getProfileStatement = db.prepare(`
+  SELECT name, class_name AS class
+  FROM student_profile
+  WHERE id = 1
+`);
+
+const saveProfileStatement = db.prepare(`
+  INSERT INTO student_profile (id, name, class_name)
+  VALUES (1, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET
+    name = excluded.name,
+    class_name = excluded.class_name
+`);
+
 if (!db.pragma('table_info(subjects)').some(column => column.name === 'review')) {
   db.exec("ALTER TABLE subjects ADD COLUMN review TEXT NOT NULL DEFAULT ''");
 }
@@ -73,6 +96,33 @@ app.get('/subjects', (req, res) => {
   const subjects = db.prepare('SELECT * FROM subjects').all();
   res.json(subjects);
 });
+
+app.get('/profile', (req, res) => {
+  const profile = getProfileStatement.get();
+  res.json(profile);
+});
+
+app.put('/profile', (req, res) => {
+  const { name, class: className } = req.body;
+  if (typeof name !== 'string' || typeof className !== 'string') {
+    return res.status(400).json({
+      message: 'Name and class must be strings'
+    });
+  }
+
+  try {
+    saveProfileStatement.run(name.trim(), className.trim());
+    res.status(200).json({
+      message: 'Profile updated'
+    });
+  } catch (error) {
+    console.error('Failed to save profile:', error);
+    res.status(500).json({
+      message: 'Failed to save profile'
+    });
+  }
+});
+
 app.listen(3000, () => {
   console.log('Server running on http://localhost:3000');
 });
